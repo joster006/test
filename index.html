@@ -1,0 +1,725 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>사다리타기</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f6f7f9;
+      --panel: #ffffff;
+      --ink: #18202f;
+      --muted: #667085;
+      --line: #d7dce5;
+      --accent: #0f8b8d;
+      --accent-dark: #087274;
+      --orange: #ef7b45;
+      --green: #56a65b;
+      --shadow: 0 14px 34px rgba(24, 32, 47, 0.11);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Segoe UI", "Malgun Gothic", system-ui, sans-serif;
+      color: var(--ink);
+      background:
+        linear-gradient(135deg, rgba(15, 139, 141, 0.12), transparent 36%),
+        linear-gradient(225deg, rgba(239, 123, 69, 0.12), transparent 40%),
+        var(--bg);
+    }
+
+    button,
+    input {
+      font: inherit;
+    }
+
+    .app {
+      width: min(1180px, calc(100vw - 32px));
+      margin: 0 auto;
+      padding: 28px 0 36px;
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      gap: 18px;
+      align-items: end;
+      margin-bottom: 18px;
+    }
+
+    h1 {
+      margin: 0 0 5px;
+      font-size: clamp(28px, 4vw, 46px);
+      line-height: 1.05;
+      letter-spacing: 0;
+    }
+
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      font-size: 15px;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .btn {
+      border: 0;
+      min-height: 42px;
+      padding: 0 14px;
+      border-radius: 8px;
+      color: #fff;
+      background: var(--accent);
+      box-shadow: 0 8px 18px rgba(15, 139, 141, 0.22);
+      cursor: pointer;
+      font-weight: 700;
+      transition: transform 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .btn:hover {
+      transform: translateY(-1px);
+      background: var(--accent-dark);
+    }
+
+    .btn.secondary {
+      color: var(--ink);
+      background: #fff;
+      border: 1px solid var(--line);
+      box-shadow: none;
+    }
+
+    .btn.warn {
+      background: var(--orange);
+      box-shadow: 0 8px 18px rgba(239, 123, 69, 0.2);
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 300px minmax(0, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    .panel {
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid rgba(215, 220, 229, 0.9);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+    }
+
+    .settings {
+      padding: 16px;
+    }
+
+    .settings h2,
+    .result-panel h2 {
+      margin: 0 0 12px;
+      font-size: 18px;
+    }
+
+    .counter {
+      display: grid;
+      grid-template-columns: 42px 1fr 42px;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    .icon-btn {
+      width: 42px;
+      height: 42px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: #fff;
+      cursor: pointer;
+      color: var(--ink);
+      font-size: 22px;
+      font-weight: 800;
+    }
+
+    .count {
+      display: grid;
+      place-items: center;
+      height: 42px;
+      border-radius: 8px;
+      background: #eef8f8;
+      color: var(--accent-dark);
+      font-weight: 800;
+    }
+
+    .field-group {
+      margin-top: 16px;
+    }
+
+    .field-group h3 {
+      margin: 0 0 8px;
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    .stack {
+      display: grid;
+      gap: 8px;
+    }
+
+    input[type="text"] {
+      width: 100%;
+      height: 38px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 0 10px;
+      color: var(--ink);
+      background: #fff;
+      outline: none;
+    }
+
+    input[type="text"]:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(15, 139, 141, 0.14);
+    }
+
+    .ladder-wrap {
+      overflow: hidden;
+    }
+
+    .ladder-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .status {
+      min-height: 22px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .canvas-zone {
+      position: relative;
+      min-height: 560px;
+      overflow: auto;
+      background:
+        linear-gradient(#fff, #fff) padding-box,
+        repeating-linear-gradient(45deg, rgba(15, 139, 141, 0.05) 0 8px, transparent 8px 16px);
+    }
+
+    canvas {
+      display: block;
+      min-width: 620px;
+    }
+
+    .result-panel {
+      grid-column: 2;
+      padding: 14px 16px 16px;
+    }
+
+    .result-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 8px;
+    }
+
+    .result-item {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      font-weight: 700;
+    }
+
+    .result-item span:last-child {
+      color: var(--accent-dark);
+      text-align: right;
+    }
+
+    @media (max-width: 820px) {
+      .topbar,
+      .layout {
+        display: block;
+      }
+
+      .toolbar {
+        justify-content: flex-start;
+        margin-top: 14px;
+      }
+
+      .settings,
+      .ladder-wrap,
+      .result-panel {
+        margin-top: 14px;
+      }
+
+      .result-panel {
+        grid-column: auto;
+      }
+
+      .canvas-zone {
+        min-height: 500px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <div>
+        <h1>사다리타기</h1>
+        <p class="subtitle">이름과 결과를 정하고, 버튼 하나로 공정하게 내려가 보세요.</p>
+      </div>
+      <div class="toolbar" aria-label="게임 조작">
+        <button class="btn secondary" id="shuffleBtn" type="button">결과 섞기</button>
+        <button class="btn" id="drawBtn" type="button">사다리 새로 만들기</button>
+        <button class="btn warn" id="runBtn" type="button">전체 확인</button>
+      </div>
+    </header>
+
+    <section class="layout">
+      <aside class="panel settings" aria-label="참가자와 결과 설정">
+        <h2>설정</h2>
+        <div class="counter">
+          <button class="icon-btn" id="minusBtn" type="button" aria-label="참가자 줄이기">−</button>
+          <div class="count"><span id="playerCount">5</span>명</div>
+          <button class="icon-btn" id="plusBtn" type="button" aria-label="참가자 늘리기">+</button>
+        </div>
+
+        <div class="field-group">
+          <h3>참가자</h3>
+          <div class="stack" id="nameInputs"></div>
+        </div>
+
+        <div class="field-group">
+          <h3>결과</h3>
+          <div class="stack" id="prizeInputs"></div>
+        </div>
+      </aside>
+
+      <section class="panel ladder-wrap" aria-label="사다리">
+        <div class="ladder-head">
+          <strong>게임판</strong>
+          <span class="status" id="status">참가자 이름을 누르면 한 명씩 확인할 수 있어요.</span>
+        </div>
+        <div class="canvas-zone">
+          <canvas id="ladderCanvas" width="820" height="560"></canvas>
+        </div>
+      </section>
+
+      <section class="panel result-panel" aria-label="결과">
+        <h2>결과표</h2>
+        <div class="result-list" id="resultList"></div>
+      </section>
+    </section>
+  </main>
+
+  <script>
+    const MIN_PLAYERS = 2;
+    const MAX_PLAYERS = 10;
+    const ROWS = 14;
+    const COLORS = ["#0f8b8d", "#ef7b45", "#5b6ee1", "#56a65b", "#b34f9f", "#d39b19", "#2077b4", "#9a6433", "#be3e3e", "#477c68"];
+
+    const state = {
+      count: 5,
+      names: ["민수", "지우", "서연", "하준", "유나"],
+      prizes: ["커피 사기", "면제", "간식 사기", "청소", "행운"],
+      bridges: [],
+      paths: [],
+      activePath: null,
+      revealed: new Map(),
+      animating: false
+    };
+
+    const canvas = document.querySelector("#ladderCanvas");
+    const ctx = canvas.getContext("2d");
+    const nameInputs = document.querySelector("#nameInputs");
+    const prizeInputs = document.querySelector("#prizeInputs");
+    const playerCount = document.querySelector("#playerCount");
+    const resultList = document.querySelector("#resultList");
+    const statusEl = document.querySelector("#status");
+
+    const geometry = {
+      top: 86,
+      bottom: 452,
+      left: 64,
+      right: 756,
+      stepX: 0,
+      rowGap: 0
+    };
+
+    function syncArrays() {
+      while (state.names.length < state.count) state.names.push(`참가자 ${state.names.length + 1}`);
+      while (state.prizes.length < state.count) state.prizes.push(`결과 ${state.prizes.length + 1}`);
+      state.names.length = state.count;
+      state.prizes.length = state.count;
+    }
+
+    function renderInputs() {
+      syncArrays();
+      playerCount.textContent = state.count;
+      nameInputs.innerHTML = "";
+      prizeInputs.innerHTML = "";
+
+      state.names.forEach((name, index) => {
+        const input = document.createElement("input");
+        input.type = "text";
+        input.value = name;
+        input.ariaLabel = `${index + 1}번 참가자`;
+        input.addEventListener("input", () => {
+          state.names[index] = input.value.trim() || `참가자 ${index + 1}`;
+          state.revealed.clear();
+          draw();
+          renderResults();
+        });
+        nameInputs.append(input);
+      });
+
+      state.prizes.forEach((prize, index) => {
+        const input = document.createElement("input");
+        input.type = "text";
+        input.value = prize;
+        input.ariaLabel = `${index + 1}번 결과`;
+        input.addEventListener("input", () => {
+          state.prizes[index] = input.value.trim() || `결과 ${index + 1}`;
+          state.revealed.clear();
+          draw();
+          renderResults();
+        });
+        prizeInputs.append(input);
+      });
+    }
+
+    function makeLadder() {
+      state.bridges = [];
+      state.activePath = null;
+      state.revealed.clear();
+
+      for (let row = 0; row < ROWS; row += 1) {
+        const used = new Set();
+        for (let col = 0; col < state.count - 1; col += 1) {
+          if (used.has(col) || used.has(col - 1)) continue;
+          const chance = state.count <= 4 ? 0.44 : 0.36;
+          if (Math.random() < chance) {
+            state.bridges.push({ row, col });
+            used.add(col);
+            used.add(col + 1);
+          }
+        }
+      }
+
+      if (state.bridges.length < state.count) {
+        for (let row = 1; row < ROWS; row += 3) {
+          const col = Math.floor(Math.random() * (state.count - 1));
+          if (!state.bridges.some((bridge) => bridge.row === row && Math.abs(bridge.col - col) <= 1)) {
+            state.bridges.push({ row, col });
+          }
+        }
+      }
+
+      buildPaths();
+      statusEl.textContent = "참가자 이름을 누르면 한 명씩 확인할 수 있어요.";
+      draw();
+      renderResults();
+    }
+
+    function buildPaths() {
+      state.paths = Array.from({ length: state.count }, (_, start) => {
+        let col = start;
+        const points = [{ x: xFor(col), y: geometry.top }];
+
+        for (let row = 0; row < ROWS; row += 1) {
+          const y = yFor(row);
+          points.push({ x: xFor(col), y });
+
+          const right = state.bridges.find((bridge) => bridge.row === row && bridge.col === col);
+          const left = state.bridges.find((bridge) => bridge.row === row && bridge.col === col - 1);
+
+          if (right) {
+            col += 1;
+            points.push({ x: xFor(col), y });
+          } else if (left) {
+            col -= 1;
+            points.push({ x: xFor(col), y });
+          }
+        }
+
+        points.push({ x: xFor(col), y: geometry.bottom });
+        return { start, end: col, points };
+      });
+    }
+
+    function resizeCanvas() {
+      const wrap = canvas.parentElement;
+      const width = Math.max(620, wrap.clientWidth);
+      canvas.width = width;
+      canvas.height = 560;
+      geometry.left = 64;
+      geometry.right = width - 64;
+      geometry.stepX = (geometry.right - geometry.left) / (state.count - 1);
+      geometry.rowGap = (geometry.bottom - geometry.top) / ROWS;
+      buildPaths();
+      draw();
+    }
+
+    function xFor(col) {
+      return geometry.left + col * geometry.stepX;
+    }
+
+    function yFor(row) {
+      return geometry.top + (row + 0.62) * geometry.rowGap;
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+
+      drawLabels();
+      drawLadder();
+      if (state.activePath) drawPath(state.activePath.path, state.activePath.progress, state.activePath.color);
+      drawMarkers();
+    }
+
+    function drawLabels() {
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.font = "700 15px Segoe UI, Malgun Gothic, sans-serif";
+
+      for (let i = 0; i < state.count; i += 1) {
+        drawPill(xFor(i), 34, state.names[i], COLORS[i % COLORS.length], true);
+        drawPill(xFor(i), 512, state.prizes[i], "#ffffff", false);
+      }
+    }
+
+    function drawPill(x, y, text, color, filled) {
+      const label = fitText(text, 88);
+      const width = Math.min(112, Math.max(72, ctx.measureText(label).width + 24));
+      const height = 34;
+      const radius = 8;
+
+      ctx.beginPath();
+      ctx.roundRect(x - width / 2, y - height / 2, width, height, radius);
+      ctx.fillStyle = filled ? color : "#fff";
+      ctx.strokeStyle = filled ? color : "#d7dce5";
+      ctx.lineWidth = 1.5;
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = filled ? "#fff" : "#18202f";
+      ctx.fillText(label, x, y + 1);
+    }
+
+    function fitText(text, maxWidth) {
+      const value = String(text || "");
+      if (ctx.measureText(value).width <= maxWidth) return value;
+      let trimmed = value;
+      while (trimmed.length > 1 && ctx.measureText(`${trimmed}...`).width > maxWidth) {
+        trimmed = trimmed.slice(0, -1);
+      }
+      return `${trimmed}...`;
+    }
+
+    function drawLadder() {
+      ctx.strokeStyle = "#9ba6b8";
+      ctx.lineWidth = 5;
+      for (let col = 0; col < state.count; col += 1) {
+        ctx.beginPath();
+        ctx.moveTo(xFor(col), geometry.top);
+        ctx.lineTo(xFor(col), geometry.bottom);
+        ctx.stroke();
+      }
+
+      ctx.strokeStyle = "#303849";
+      ctx.lineWidth = 4;
+      state.bridges.forEach(({ row, col }) => {
+        const y = yFor(row);
+        ctx.beginPath();
+        ctx.moveTo(xFor(col), y);
+        ctx.lineTo(xFor(col + 1), y);
+        ctx.stroke();
+      });
+    }
+
+    function drawPath(path, progress, color) {
+      const total = pathLength(path.points);
+      let remaining = total * progress;
+
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 7;
+      ctx.beginPath();
+      ctx.moveTo(path.points[0].x, path.points[0].y);
+
+      for (let i = 1; i < path.points.length; i += 1) {
+        const prev = path.points[i - 1];
+        const next = path.points[i];
+        const segment = Math.hypot(next.x - prev.x, next.y - prev.y);
+
+        if (remaining >= segment) {
+          ctx.lineTo(next.x, next.y);
+          remaining -= segment;
+        } else {
+          const ratio = segment === 0 ? 0 : remaining / segment;
+          ctx.lineTo(prev.x + (next.x - prev.x) * ratio, prev.y + (next.y - prev.y) * ratio);
+          break;
+        }
+      }
+
+      ctx.stroke();
+    }
+
+    function pathLength(points) {
+      return points.slice(1).reduce((sum, point, index) => {
+        const prev = points[index];
+        return sum + Math.hypot(point.x - prev.x, point.y - prev.y);
+      }, 0);
+    }
+
+    function drawMarkers() {
+      state.revealed.forEach((path, start) => {
+        const color = COLORS[start % COLORS.length];
+        const endPoint = path.points[path.points.length - 1];
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.arc(endPoint.x, endPoint.y, 8, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    }
+
+    function renderResults() {
+      resultList.innerHTML = "";
+      for (let i = 0; i < state.count; i += 1) {
+        const item = document.createElement("div");
+        item.className = "result-item";
+        const path = state.paths[i];
+        const prize = state.revealed.has(i) ? state.prizes[path.end] : "미확인";
+        item.innerHTML = `<span>${escapeHtml(state.names[i])}</span><span>${escapeHtml(prize)}</span>`;
+        resultList.append(item);
+      }
+    }
+
+    function escapeHtml(value) {
+      return String(value).replace(/[&<>"']/g, (char) => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        "\"": "&quot;",
+        "'": "&#039;"
+      }[char]));
+    }
+
+    function animatePath(index) {
+      if (state.animating) return Promise.resolve();
+      state.animating = true;
+      const path = state.paths[index];
+      const color = COLORS[index % COLORS.length];
+      const startedAt = performance.now();
+      const duration = 900 + pathLength(path.points) * 0.75;
+
+      return new Promise((resolve) => {
+        function frame(now) {
+          const progress = Math.min(1, (now - startedAt) / duration);
+          state.activePath = { path, progress: easeOut(progress), color };
+          draw();
+
+          if (progress < 1) {
+            requestAnimationFrame(frame);
+            return;
+          }
+
+          state.revealed.set(index, path);
+          state.activePath = null;
+          state.animating = false;
+          statusEl.textContent = `${state.names[index]} → ${state.prizes[path.end]}`;
+          draw();
+          renderResults();
+          resolve();
+        }
+
+        requestAnimationFrame(frame);
+      });
+    }
+
+    function easeOut(t) {
+      return 1 - Math.pow(1 - t, 3);
+    }
+
+    async function runAll() {
+      if (state.animating) return;
+      state.revealed.clear();
+      renderResults();
+      for (let i = 0; i < state.count; i += 1) {
+        await animatePath(i);
+      }
+      statusEl.textContent = "전체 결과 확인 완료!";
+    }
+
+    function shufflePrizes() {
+      for (let i = state.prizes.length - 1; i > 0; i -= 1) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [state.prizes[i], state.prizes[j]] = [state.prizes[j], state.prizes[i]];
+      }
+      renderInputs();
+      makeLadder();
+    }
+
+    canvas.addEventListener("click", (event) => {
+      const rect = canvas.getBoundingClientRect();
+      const x = event.clientX - rect.left;
+      const y = event.clientY - rect.top;
+      if (y > 60) return;
+      const index = Math.round((x - geometry.left) / geometry.stepX);
+      if (index >= 0 && index < state.count) animatePath(index);
+    });
+
+    document.querySelector("#minusBtn").addEventListener("click", () => {
+      if (state.count <= MIN_PLAYERS) return;
+      state.count -= 1;
+      renderInputs();
+      resizeCanvas();
+      makeLadder();
+    });
+
+    document.querySelector("#plusBtn").addEventListener("click", () => {
+      if (state.count >= MAX_PLAYERS) return;
+      state.count += 1;
+      renderInputs();
+      resizeCanvas();
+      makeLadder();
+    });
+
+    document.querySelector("#drawBtn").addEventListener("click", makeLadder);
+    document.querySelector("#runBtn").addEventListener("click", runAll);
+    document.querySelector("#shuffleBtn").addEventListener("click", shufflePrizes);
+    window.addEventListener("resize", resizeCanvas);
+
+    if (!CanvasRenderingContext2D.prototype.roundRect) {
+      CanvasRenderingContext2D.prototype.roundRect = function roundRect(x, y, width, height, radius) {
+        const r = Math.min(radius, width / 2, height / 2);
+        this.beginPath();
+        this.moveTo(x + r, y);
+        this.arcTo(x + width, y, x + width, y + height, r);
+        this.arcTo(x + width, y + height, x, y + height, r);
+        this.arcTo(x, y + height, x, y, r);
+        this.arcTo(x, y, x + width, y, r);
+        this.closePath();
+      };
+    }
+
+    renderInputs();
+    resizeCanvas();
+    makeLadder();
+  </script>
+</body>
+</html>
